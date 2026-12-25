@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Helvetica,Arial,sans-serif">
+  <rect width="1200" height="520" fill="#F5F5F7"/>
+
+  <text x="84" y="86" font-size="34" font-weight="700" fill="#1D1D1F" letter-spacing="-0.5">How a transfer runs</text>
+  <text x="86" y="120" font-size="18" fill="#6E6E73">One connection, verified at every step. The pairing code appears only the first time two Macs meet.</text>
+
+  <!-- Step 1 -->
+  <g>
+    <rect x="84" y="170" width="240" height="270" rx="18" fill="#FFFFFF" stroke="#D2D2D7"/>
+    <circle cx="204" cy="242" r="32" fill="#EAF3FF"/>
+    <path d="M 192 226 h 16 l 8 8 v 24 h -24 z" fill="none" stroke="#0071E3" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M 208 234 v 8 h 8 M 196 242 h 12 M 196 250 h 12" stroke="#0071E3" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <text x="204" y="308" font-size="21" font-weight="600" fill="#1D1D1F" text-anchor="middle">Choose files</text>
+    <text x="204" y="336" font-size="14.5" fill="#6E6E73" text-anchor="middle">Folders, links, dates,</text>
+    <text x="204" y="356" font-size="14.5" fill="#6E6E73" text-anchor="middle">tags and permissions</text>
+  </g>
+
+  <!-- Step 2 -->
+  <g>
+    <rect x="368" y="170" width="240" height="270" rx="18" fill="#FFFFFF" stroke="#D2D2D7"/>
+    <circle cx="488" cy="242" r="32" fill="#EAF3FF"/>
+    <rect x="470" y="228" width="22" height="16" rx="3" fill="none" stroke="#0071E3" stroke-width="2.5"/>
+    <rect x="492" y="238" width="18" height="14" rx="3" fill="none" stroke="#0071E3" stroke-width="2.5"/>
+    <polygon points="486,244 482,252 485,252 482,259 490,248 486,248" fill="#FF9F0A"/>
+    <text x="488" y="308" font-size="21" font-weight="600" fill="#1D1D1F" text-anchor="middle">Spot the other Mac</text>
+    <text x="488" y="336" font-size="14.5" fill="#6E6E73" text-anchor="middle">Thunderbolt Bridge first,</text>
+    <text x="488" y="356" font-size="14.5" fill="#6E6E73" text-anchor="middle">then Ethernet, then Wi-Fi</text>
+  </g>
+
+  <!-- Step 3 -->
+  <g>
+    <rect x="652" y="170" width="240" height="270" rx="18" fill="#FFFFFF" stroke="#D2D2D7"/>
+    <circle cx="772" cy="242" r="32" fill="#EAF3FF"/>
+    <rect x="752" y="232" width="40" height="20" rx="6" fill="none" stroke="#0071E3" stroke-width="2.5"/>
+    <text x="772" y="247" font-size="11" font-weight="600" fill="#0071E3" text-anchor="middle">394 071</text>
+    <text x="772" y="308" font-size="21" font-weight="600" fill="#1D1D1F" text-anchor="middle">Confirm the code</text>
+    <text x="772" y="336" font-size="14.5" fill="#6E6E73" text-anchor="middle">Both Macs show six digits,</text>
+    <text x="772" y="356" font-size="14.5" fill="#6E6E73" text-anchor="middle">first contact only</text>
+  </g>
+
+  <!-- Step 4 -->
+  <g>
+    <rect x="936" y="170" width="240" height="270" rx="18" fill="#FFFFFF" stroke="#D2D2D7"/>
+    <circle cx="1056" cy="242" r="32" fill="#EAF9F0"/>
+    <circle cx="1056" cy="242" r="14" fill="none" stroke="#248A3D" stroke-width="2.5"/>
+    <polyline points="1049,242 1054,247 1064,236" fill="none" stroke="#248A3D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1056" y="308" font-size="21" font-weight="600" fill="#1D1D1F" text-anchor="middle">Verified &amp; done</text>
+    <text x="1056" y="336" font-size="14.5" fill="#6E6E73" text-anchor="middle">Every file hash-checked,</text>
+    <text x="1056" y="356" font-size="14.5" fill="#6E6E73" text-anchor="middle">never overwriting yours</text>
+  </g>
+
+  <!-- Arrows -->
+  <g stroke="#86868B" stroke-width="2.5" fill="#86868B">
+    <line x1="328" y1="305" x2="356" y2="305"/>
+    <polygon points="364,305 354,300 354,310"/>
+    <line x1="612" y1="305" x2="640" y2="305"/>
+    <polygon points="648,305 638,300 638,310"/>
+    <line x1="896" y1="305" x2="924" y2="305"/>
+    <polygon points="932,305 922,300 922,310"/>
+  </g>
+</svg>

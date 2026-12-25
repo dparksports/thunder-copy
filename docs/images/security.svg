@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Helvetica,Arial,sans-serif">
+  <rect width="1200" height="640" fill="#F5F5F7"/>
+
+  <text x="84" y="86" font-size="34" font-weight="700" fill="#1D1D1F" letter-spacing="-0.5">Trust, built in</text>
+  <text x="86" y="120" font-size="18" fill="#6E6E73">No accounts, no cloud — the two Macs establish trust directly, once.</text>
+
+  <!-- Row 1: pairing code -->
+  <g>
+    <rect x="84" y="150" width="1032" height="104" rx="18" fill="#FFFFFF" stroke="#D2D2D7"/>
+    <circle cx="150" cy="202" r="30" fill="#EAF3FF"/>
+    <path d="M 150 184 l 16 6 v 12 c 0 10 -8 16 -16 18 c -8 -2 -16 -8 -16 -18 v -12 z" fill="none" stroke="#0071E3" stroke-width="2.5" stroke-linejoin="round"/>
+    <text x="204" y="196" font-size="22" font-weight="600" fill="#1D1D1F">First contact shows a six-digit code</text>
+    <text x="204" y="226" font-size="16" fill="#6E6E73">Both Macs commit to secret nonces before revealing them — a relay can't forge a matching code.</text>
+  </g>
+
+  <!-- Row 2: pinned identities -->
+  <g>
+    <rect x="84" y="274" width="1032" height="104" rx="18" fill="#FFFFFF" stroke="#D2D2D7"/>
+    <circle cx="150" cy="326" r="30" fill="#EAF3FF"/>
+    <circle cx="142" cy="318" r="7" fill="none" stroke="#0071E3" stroke-width="2.5"/>
+    <path d="M 147 323 l 14 14 M 156 332 l 5 -5 M 152 336 l 5 -5" stroke="#0071E3" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="204" y="320" font-size="22" font-weight="600" fill="#1D1D1F">Identities are pinned</text>
+    <text x="204" y="350" font-size="16" fill="#6E6E73">Ed25519 keys. After you accept a Mac once, the same key is required every time after.</text>
+  </g>
+
+  <!-- Row 3: encryption -->
+  <g>
+    <rect x="84" y="398" width="1032" height="104" rx="18" fill="#FFFFFF" stroke="#D2D2D7"/>
+    <circle cx="150" cy="450" r="30" fill="#EAF3FF"/>
+    <rect x="138" y="448" width="24" height="18" rx="4" fill="none" stroke="#0071E3" stroke-width="2.5"/>
+    <path d="M 143 448 v -6 a 7 7 0 0 1 14 0 v 6" fill="none" stroke="#0071E3" stroke-width="2.5"/>
+    <text x="204" y="444" font-size="22" font-weight="600" fill="#1D1D1F">Encrypted in both directions</text>
+    <text x="204" y="474" font-size="16" fill="#6E6E73">X25519 → HKDF → AES-GCM with strict per-direction counters. Replayed or reflected frames fail to open.</text>
+  </g>
+
+  <!-- Row 4: nothing overwritten -->
+  <g>
+    <rect x="84" y="522" width="1032" height="104" rx="18" fill="#FFFFFF" stroke="#D2D2D7"/>
+    <circle cx="150" cy="574" r="30" fill="#EAF9F0"/>
+    <polyline points="138,574 146,582 162,564" fill="none" stroke="#248A3D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="204" y="568" font-size="22" font-weight="600" fill="#1D1D1F">Nothing replaces your files</text>
+    <text x="204" y="598" font-size="16" fill="#6E6E73">Files arrive under a temporary name, are hash-verified, then take their name. Collisions become “Report 2”.</text>
+  </g>
+</svg>
