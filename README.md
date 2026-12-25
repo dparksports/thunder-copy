@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/hero.svg" alt="ThunderCopy — files between Macs at cable speed" width="100%">
+  <img src="https://cdn.jsdelivr.net/gh/dparksports/thunder-copy@main/docs/images/hero.svg" alt="ThunderCopy — files between Macs at cable speed" width="100%">
 </p>
 
 # ThunderCopy
@@ -78,7 +78,7 @@ thundercopy send report.pdf --host 169.254.100.2:53210   # direct IP when discov
 The first run may ask for **Local Network** permission (System Settings → Privacy & Security → Local Network). Allow it or discovery finds nothing — direct `--host` sends still work.
 
 <p align="center">
-  <img src="docs/images/flow.svg" alt="How a transfer runs: choose files, spot the other Mac, confirm the code, verified and done" width="100%">
+  <img src="https://cdn.jsdelivr.net/gh/dparksports/thunder-copy@main/docs/images/flow.svg" alt="How a transfer runs: choose files, spot the other Mac, confirm the code, verified and done" width="100%">
 </p>
 
 ## Why the cable
@@ -94,7 +94,7 @@ How it finds the bridge (three public sources, because no single API answers the
 A charge-only USB-C cable carries no data — if the peer never appears, try a Thunderbolt or USB4 cable.
 
 <p align="center">
-  <img src="docs/images/security.svg" alt="Trust, built in: pairing code, pinned identities, two-way encryption, nothing overwritten" width="100%">
+  <img src="https://cdn.jsdelivr.net/gh/dparksports/thunder-copy@main/docs/images/security.svg" alt="Trust, built in: pairing code, pinned identities, two-way encryption, nothing overwritten" width="100%">
 </p>
 
 ## Security model
