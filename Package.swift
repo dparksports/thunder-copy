@@ -8,6 +8,7 @@ let package = Package(
     ],
     products: [
         .executable(name: "thundercopy", targets: ["ThunderCopyCLI"]),
+        .executable(name: "ThunderCopyApp", targets: ["ThunderCopyApp"]),
         .library(name: "ThunderCopyCore", targets: ["ThunderCopyCore"]),
     ],
     targets: [
@@ -19,6 +20,11 @@ let package = Package(
             name: "ThunderCopyCLI",
             dependencies: ["ThunderCopyCore"],
             path: "Sources/ThunderCopyCLI"
+        ),
+        .executableTarget(
+            name: "ThunderCopyApp",
+            dependencies: ["ThunderCopyCore"],
+            path: "Sources/ThunderCopyApp"
         ),
         .testTarget(
             name: "ThunderCopyCoreTests",

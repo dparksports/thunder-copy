@@ -295,9 +295,6 @@ public final class ReceiveSession {
                     state.items[index].done = 0
                 }
             }
-            if ProcessInfo.processInfo.environment["TC_DEBUG"] != nil {
-                FileHandle.standardError.write(Data("TC_DEBUG: resuming item \(header.id) with done=\(done), part size=\((try? FileManager.default.attributesOfItem(atPath: partPath)[.size] as? NSNumber)?.int64Value ?? -1)\n".utf8))
-            }
             current = OpenFile(index: index, id: header.id, fd: fd, hasher: hasher, done: done, header: header, partPath: partPath)
             reporter?.current(path: state.items[index].target)
         }
@@ -372,9 +369,6 @@ public final class ReceiveSession {
         }
         let computed = Data(slot.hasher.finalize())
         if computed != digest.sha256 {
-            if ProcessInfo.processInfo.environment["TC_DEBUG"] != nil {
-                FileHandle.standardError.write(Data("TC_DEBUG: digest mismatch item \(digest.id) done=\(slot.done) computed=\(computed.prefix(8).map { String(format: "%02x", $0) }.joined()) expected=\(digest.sha256.prefix(8).map { String(format: "%02x", $0) }.joined())\n".utf8))
-            }
             _ = try failItem(digest.id, reason: "the file didn't verify against the sender's copy")
             return
         }

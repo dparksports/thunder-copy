@@ -9,6 +9,19 @@ public struct IncomingOffer: Sendable {
     /// Six digits when this Mac doesn't yet trust the sender; nil otherwise.
     public let pairingCode: String?
     public let manifestDigest: Data
+    /// What the person on this Mac is being asked to take, by name: "Photos", "report.pdf".
+    public var topLevelNames: [String] { items.map(\.name) }
+    private let items: [ManifestItem]
+
+    init(transferID: String, peer: PeerIdentity, info: TransferInfo, pairingCode: String?, manifestDigest: Data,
+         items: [ManifestItem]) {
+        self.transferID = transferID
+        self.peer = peer
+        self.info = info
+        self.pairingCode = pairingCode
+        self.manifestDigest = manifestDigest
+        self.items = items.filter { $0.path.count == 1 }
+    }
 }
 
 public enum ConsentDecision: Sendable {
@@ -76,6 +89,7 @@ public final class Coordinator: @unchecked Sendable {
     public var onPeersChanged: (([Peer]) -> Void)?
     public var onLinkChanged: ((LinkSnapshot) -> Void)?
     public var onDiscoveryProblem: ((Discovery.Problem) -> Void)?
+    public var onDiscoveryRecovered: (() -> Void)?
     public var onSendPhase: ((SendPhase) -> Void)?
     public var onReceiveStarted: ((ReceiveStart) -> Void)?
     public var onReceiveFinished: ((String, ReceiveOutcome) -> Void)?
@@ -116,6 +130,7 @@ public final class Coordinator: @unchecked Sendable {
         discovery.onIncoming = { [weak self] connection in self?.handleIncoming(connection) }
         discovery.onPeersChanged = { [weak self] peers in self?.onPeersChanged?(peers) }
         discovery.onProblem = { [weak self] problem in self?.onDiscoveryProblem?(problem) }
+        discovery.onRecovered = { [weak self] in self?.onDiscoveryRecovered?() }
         try discovery.start()
         self.discovery = discovery
 
@@ -191,6 +206,9 @@ public final class Coordinator: @unchecked Sendable {
         Task {
             try? await connection.sendRecord(type: RecordType.message,
                                              payload: try Message.cancel(CancelNotice(reason: .byUser)).encoded())
+            // Let the notice reach the other Mac before the line goes down, so its screen
+            // can say "stopped there" rather than "connection lost".
+            try? await Task.sleep(for: .milliseconds(250))
             await connection.close()
         }
     }
@@ -205,6 +223,9 @@ public final class Coordinator: @unchecked Sendable {
         Task {
             try? await connection.sendRecord(type: RecordType.message,
                                              payload: try Message.cancel(CancelNotice(reason: .byUser)).encoded())
+            // Let the notice reach the other Mac before the line goes down, so its screen
+            // can say "stopped there" rather than "connection lost".
+            try? await Task.sleep(for: .milliseconds(250))
             await connection.close()
         }
     }
@@ -275,7 +296,7 @@ public final class Coordinator: @unchecked Sendable {
             return free
         }
         guard free else {
-            try? await connection.sendRecord(type: RecordType.message, payload: try Message.declined(.busy).encoded())
+            await Self.decline(connection, .busy)
             throw TransferError.busy
         }
         defer { locked { receiving = false; if receiveConnection === connection { receiveConnection = nil } } }
@@ -284,17 +305,18 @@ public final class Coordinator: @unchecked Sendable {
             try ReceiveSession.validate(offer)
         } catch {
             let problem = Self.asTransferError(error)
-            try? await connection.sendRecord(type: RecordType.message, payload: try Message.declined(.invalid).encoded())
+            await Self.decline(connection, .invalid)
             onReceiveFinished?(transferID, .failed(problem, canResume: false))
             throw problem
         }
 
         let decision = await consent(IncomingOffer(transferID: transferID, peer: peer, info: offer.info,
-                                                   pairingCode: pairingCode, manifestDigest: offer.manifestDigest))
+                                                   pairingCode: pairingCode, manifestDigest: offer.manifestDigest,
+                                                   items: offer.items))
         let reporter = ProgressTracker()
         switch decision {
         case .decline(let reason):
-            try? await connection.sendRecord(type: RecordType.message, payload: try Message.declined(reason).encoded())
+            await Self.decline(connection, reason)
             onReceiveFinished?(transferID, .cancelled)
 
         case .accept(let destination):
@@ -303,7 +325,7 @@ public final class Coordinator: @unchecked Sendable {
                 session = try ReceiveSession.accept(offer, from: peer, destination: destination, reporter: reporter)
             } catch {
                 let failure = Self.asTransferError(error)
-                try? await connection.sendRecord(type: RecordType.message, payload: try Message.declined(.cantWrite).encoded())
+                await Self.decline(connection, .cantWrite)
                 onReceiveFinished?(transferID, .failed(failure, canResume: false))
                 return
             }
@@ -397,6 +419,13 @@ public final class Coordinator: @unchecked Sendable {
     }
 
     // MARK: Helpers
+
+    /// Says why not, then gives the notice a moment to reach the other Mac before the
+    /// line goes down, so its screen can give the reason rather than "connection lost".
+    private static func decline(_ connection: Connection, _ reason: DeclineReason) async {
+        try? await connection.sendRecord(type: RecordType.message, payload: try Message.declined(reason).encoded())
+        try? await Task.sleep(for: .milliseconds(250))
+    }
 
     /// Drops the receive connection without telling the sender, as a cable being
     /// unplugged would. Exposed for tests and diagnostics.

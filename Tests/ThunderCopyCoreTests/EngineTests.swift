@@ -161,11 +161,13 @@ import Foundation
         try await connection.sendRecord(type: RecordType.message, payload: try Message.offer(offer).encoded())
         // The refusal comes back as a decline, and the connection is closed.
         let reply = try await withTimeout(10, onTimeout: { [connection] in await connection.close() }) { try await connection.receiveRecord() }
+        // Compared by value: the same message can encode with its keys in either order.
         let decision = try Message.decode(reply.payload)
-        if decision != .declined(.invalid) {
+        guard case .declined(.invalid) = decision else {
             Issue.record("reply was \(decision) (payload: \(String(decoding: reply.payload, as: UTF8.self).prefix(200)))")
+            await connection.close()
+            return
         }
-        #expect(decision == .declined(.invalid))
         await connection.close()
 
         try await TestSupport.waitUpTo(5, "the rejected offer to be recorded") { self.b.outcomes[offer.transferID] != nil }
@@ -271,12 +273,5 @@ import Foundation
         defer { try? handle.close() }
         for _ in 0..<(megabytes / 4) { try handle.write(contentsOf: block) }
         return url
-    }
-}
-
-extension Message: Equatable {
-    public static func == (lhs: Message, rhs: Message) -> Bool {
-        guard let l = try? lhs.encoded(), let r = try? rhs.encoded() else { return false }
-        return l == r
     }
 }

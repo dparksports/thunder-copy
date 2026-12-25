@@ -70,6 +70,8 @@ public final class Discovery: @unchecked Sendable {
     public var onIncoming: ((NWConnection) -> Void)?
     public var onPeersChanged: (([Peer]) -> Void)?
     public var onProblem: ((Problem) -> Void)?
+    /// Browsing works again after a problem was reported.
+    public var onRecovered: (() -> Void)?
     public private(set) var port: UInt16 = 0
 
     private let configuration: Configuration
@@ -117,6 +119,8 @@ public final class Discovery: @unchecked Sendable {
         self.listener = listener
 
         if configuration.advertise && !configuration.restrictToLoopback { startBrowser() }
+        // Peers given by address are known before anything is browsed.
+        queue.async { [weak self] in self?.announce() }
     }
 
     public func stop() {
@@ -138,6 +142,8 @@ public final class Discovery: @unchecked Sendable {
         browser.stateUpdateHandler = { [weak self] state in
             switch state {
             case .failed(let error), .waiting(let error): self?.browserFailed(error)
+            // Permission can be granted at any time; stop showing the problem once it was.
+            case .ready: self?.onRecovered?()
             default: break
             }
         }
@@ -178,8 +184,11 @@ public final class Discovery: @unchecked Sendable {
             best[peer.id] = peer
         }
         bonjourPeers = best.values.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        let all = bonjourPeers + directPeers
-        onPeersChanged?(all)
+        announce()
+    }
+
+    private func announce() {
+        onPeersChanged?(bonjourPeers + directPeers)
     }
 
     // MARK: DNS-TXT record (each entry is a length byte followed by "key=value")

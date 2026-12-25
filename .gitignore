@@ -5,3 +5,5 @@ dist/
 *.xcodeproj
 xcuserdata/
 *.log
+# The icon is drawn by scripts/make-icon.swift; build-app.sh regenerates it when missing.
+scripts/AppIcon.icns

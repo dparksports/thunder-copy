@@ -6,6 +6,34 @@ import Testing
 
 /// One Mac, as far as the engine is concerned: a coordinator with its own
 /// identity, trust store and receive folder, talking over loopback.
+/// Every temporary directory a test makes, removed when the test process exits. A suite's
+/// deinit isn't guaranteed to run before exit, and without this each run left about a
+/// gigabyte of half-finished transfers behind in the temp folder.
+private let testScratch = TestScratch()
+
+private final class TestScratch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var directories: [URL] = []
+
+    init() {
+        atexit { testScratch.removeAll() }
+    }
+
+    func track(_ url: URL) {
+        lock.lock()
+        directories.append(url)
+        lock.unlock()
+    }
+
+    func removeAll() {
+        lock.lock()
+        let pending = directories
+        directories = []
+        lock.unlock()
+        for url in pending { try? FileManager.default.removeItem(at: url) }
+    }
+}
+
 final class Node {
     let coordinator: Coordinator
     let dataDirectory: URL
@@ -74,6 +102,7 @@ enum TestSupport {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("thundercopy-tests-\(label)-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        testScratch.track(url)
         return url
     }
 
