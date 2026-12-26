@@ -280,6 +280,72 @@ import Testing
         #expect(Format.pairingCode("294816") == "294 816")
         #expect(Format.list(["Photos", "Notes", "a", "b", "c"]) == "Photos, Notes, a and 2 more")
         #expect(Format.list(["Photos", "Notes"]) == "Photos and Notes")
+        #expect(Format.deviceSymbol(model: "macstudio", name: "Workstation") == "macstudio")
+        #expect(Format.deviceSymbol(model: "macmini", name: "Server") == "macmini")
+        #expect(Format.deviceSymbol(model: "macbook", name: "Laptop") == "macbook")
+        #expect(Format.deviceSymbol(model: "imac", name: "Desk") == "desktopcomputer")
+        #expect(Format.deviceSymbol(model: "macpro", name: "Tower") == "macpro.gen3")
+        #expect(Format.deviceSymbol(model: nil, name: "Bob’s Mac mini") == "macmini")
+        #expect(Format.deviceSymbol(model: nil, name: "Alice’s MacBook Pro") == "macbook")
+        #expect(Format.deviceSymbol(model: nil, name: "Studio Desk Mac Studio") == "macstudio")
+        #expect(Format.deviceSymbol(model: nil, name: "Unknown Host") == "laptopcomputer")
+    }
+
+    @Test func deviceModelClassNormalizesAndRoundTripsInTXT() {
+        #expect(Discovery.normalizeDeviceClass("MacBook Pro (14-inch, M4)") == "macbook")
+        #expect(Discovery.normalizeDeviceClass("Mac mini (2024)") == "macmini")
+        #expect(Discovery.normalizeDeviceClass("Mac Studio (M2 Ultra)") == "macstudio")
+        #expect(Discovery.normalizeDeviceClass("iMac (24-inch)") == "imac")
+        #expect(Discovery.normalizeDeviceClass("MacPro7,1") == "macpro")
+        #expect(Discovery.normalizeDeviceClass("Unknown") == nil)
+
+        let data = Discovery.txtData(["id": "abcd", "v": "1", "m": "macstudio"])
+        let parsed = Discovery.parseTXT(data)
+        #expect(parsed["m"] == "macstudio")
+    }
+
+    @Test func soundPreferenceDefaultsOnAndPersists() throws {
+        let suiteName = "thundercopy.tests.sounds.\(UUID().uuidString)"
+        suites.append(suiteName)
+        let suite = try #require(UserDefaults(suiteName: suiteName))
+        let settings = SettingsStore(defaults: suite)
+        #expect(settings.playsSounds == true)
+        settings.playsSounds = false
+        #expect(settings.playsSounds == false)
+    }
+
+    @Test func activeTransferProgressCombinesDirectionsAndFiresEvents() async throws {
+        let pair = try makePair()
+        try await waitUntil(10, "the sender to see the other Mac") { pair.sender.peers.count == 1 }
+        #expect(pair.sender.activeTransferProgress == nil)
+
+        var senderEvents: [String] = []
+        var receiverEvents: [String] = []
+        pair.sender.onEvent = { event in
+            if case .sent(let peer, _) = event { senderEvents.append("sent:\(peer)") }
+        }
+        pair.receiver.onEvent = { event in
+            switch event {
+            case .incomingRequest(let peer, _): receiverEvents.append("request:\(peer)")
+            case .received(let peer, _, _): receiverEvents.append("received:\(peer)")
+            default: break
+            }
+        }
+
+        try await send(try write("event-test.txt", "hello world"), from: pair.sender)
+        try await waitUntil(15, "the request") { pair.receiver.incomingRequest != nil }
+        #expect(pair.sender.activeTransferProgress != nil)
+        let senderName = pair.sender.coordinator.deviceName
+        #expect(receiverEvents.contains("request:\(senderName)"))
+
+        pair.receiver.acceptIncoming()
+        try await waitUntil(20, "transfer completion") {
+            pair.receiver.incoming?.stage == .received && pair.sender.outgoing?.stage == .sent
+        }
+        #expect(pair.sender.activeTransferProgress == nil)
+        #expect(pair.receiver.activeTransferProgress == nil)
+        #expect(senderEvents.contains("sent:B"))
+        #expect(receiverEvents.contains("received:\(senderName)"))
     }
 
     @Test func failuresComeWithSomethingToDo() {

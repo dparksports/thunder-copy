@@ -1,5 +1,6 @@
 import dnssd
 import Foundation
+import IOKit
 import Network
 
 /// A peer given by address instead of found with Bonjour.
@@ -22,22 +23,27 @@ public struct Peer: Hashable, Identifiable {
     public var link: LinkKind
     /// nil until the peer's identity is known from its advertisement.
     public var fingerprint: String?
+    /// Normalized hardware form factor advertised over Bonjour (e.g. "macbook", "macmini", "macstudio").
+    public var deviceModel: String?
     public let endpoint: NWEndpoint
     /// Connections are pinned to the interface the peer was found on.
     public let interface: NWInterface?
 
-    public init(id: String, name: String, link: LinkKind, fingerprint: String?, endpoint: NWEndpoint, interface: NWInterface?) {
+    public init(id: String, name: String, link: LinkKind, fingerprint: String?, endpoint: NWEndpoint, interface: NWInterface?,
+                deviceModel: String? = nil) {
         self.id = id
         self.name = name
         self.link = link
         self.fingerprint = fingerprint
+        self.deviceModel = deviceModel
         self.endpoint = endpoint
         self.interface = interface
     }
 
     public static func == (lhs: Peer, rhs: Peer) -> Bool {
         lhs.id == rhs.id && lhs.name == rhs.name && lhs.link == rhs.link
-            && lhs.fingerprint == rhs.fingerprint && lhs.interface == rhs.interface
+            && lhs.fingerprint == rhs.fingerprint && lhs.deviceModel == rhs.deviceModel
+            && lhs.interface == rhs.interface
     }
 
     public func hash(into hasher: inout Hasher) { hasher.combine(id) }
@@ -108,8 +114,10 @@ public final class Discovery: @unchecked Sendable {
         let requested = configuration.port.flatMap { NWEndpoint.Port(rawValue: $0) } ?? .any
         let listener = try NWListener(using: parameters, on: requested)
         if configuration.advertise && !configuration.restrictToLoopback {
+            var fields = ["id": configuration.fingerprint, "v": "1", "name": configuration.deviceName]
+            if let model = Self.localDeviceClass() { fields["m"] = model }
             listener.service = NWListener.Service(name: configuration.deviceName, type: Self.serviceType, domain: nil,
-                                                  txtRecord: Self.txtData(["id": configuration.fingerprint, "v": "1", "name": configuration.deviceName]))
+                                                  txtRecord: Self.txtData(fields))
         }
         listener.newConnectionHandler = { [weak self] connection in self?.onIncoming?(connection) }
         listener.stateUpdateHandler = { [weak self] state in
@@ -166,7 +174,12 @@ public final class Discovery: @unchecked Sendable {
             guard case .service(let name, let type, let domain, _) = result.endpoint else { continue }
 
             var fingerprint: String?
-            if case .bonjour(let txt) = result.metadata { fingerprint = Self.parseTXT(txt.data)["id"] }
+            var deviceModel: String?
+            if case .bonjour(let txt) = result.metadata {
+                let fields = Self.parseTXT(txt.data)
+                fingerprint = fields["id"]
+                deviceModel = fields["m"]
+            }
             // Our own advertisement comes back as a result; never offer to send to ourselves.
             if fingerprint == configuration.fingerprint { continue }
 
@@ -174,7 +187,7 @@ public final class Discovery: @unchecked Sendable {
             let link = interface.map { linkMonitor.kind(of: $0) } ?? .other
             let endpoint = NWEndpoint.service(name: name, type: type, domain: domain, interface: interface)
             peers.append(Peer(id: "bonjour:\(fingerprint ?? type + "/" + name)", name: name, link: link,
-                              fingerprint: fingerprint, endpoint: endpoint, interface: interface))
+                              fingerprint: fingerprint, endpoint: endpoint, interface: interface, deviceModel: deviceModel))
         }
 
         // A Mac visible on several links appears once, on its fastest one.
@@ -189,6 +202,52 @@ public final class Discovery: @unchecked Sendable {
 
     private func announce() {
         onPeersChanged?(bonjourPeers + directPeers)
+    }
+
+    // MARK: Hardware form factor
+
+    /// Identifies this Mac's form factor ("macbook", "macmini", "macstudio", "imac", "macpro")
+    /// so nearby Macs can render the matching SF Symbol.
+    public static func localDeviceClass() -> String? {
+        if let product = deviceTreeProductName(), let normalized = normalizeDeviceClass(product) {
+            return normalized
+        }
+        if let model = sysctlHardwareModel(), let normalized = normalizeDeviceClass(model) {
+            return normalized
+        }
+        return nil
+    }
+
+    static func normalizeDeviceClass(_ raw: String) -> String? {
+        let lower = raw.lowercased()
+        if lower.contains("mac studio") || lower.contains("macstudio") { return "macstudio" }
+        if lower.contains("mac mini") || lower.contains("macmini") { return "macmini" }
+        if lower.contains("mac pro") || lower.contains("macpro") { return "macpro" }
+        if lower.contains("imac") { return "imac" }
+        if lower.contains("macbook") { return "macbook" }
+        return nil
+    }
+
+    private static func deviceTreeProductName() -> String? {
+        let entry = IORegistryEntryFromPath(kIOMainPortDefault, "IODeviceTree:/product")
+        guard entry != IO_OBJECT_NULL else { return nil }
+        defer { IOObjectRelease(entry) }
+        guard let raw = IORegistryEntryCreateCFProperty(entry, "product-name" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() else {
+            return nil
+        }
+        if let text = raw as? String { return text }
+        if let data = raw as? Data {
+            return String(decoding: data.prefix(while: { $0 != 0 }), as: UTF8.self)
+        }
+        return nil
+    }
+
+    private static func sysctlHardwareModel() -> String? {
+        var size = 0
+        guard sysctlbyname("hw.model", nil, &size, nil, 0) == 0, size > 0 else { return nil }
+        var buffer = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("hw.model", &buffer, &size, nil, 0) == 0 else { return nil }
+        return String(cString: buffer)
     }
 
     // MARK: DNS-TXT record (each entry is a length byte followed by "key=value")

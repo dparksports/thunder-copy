@@ -8,7 +8,7 @@
 
 ThunderCopy is a native macOS app and CLI for moving massive files and directories peer-to-peer with zero cloud, zero accounts, and zero NAS. Plug in a Thunderbolt 4 / USB4 cable between two Macs, pair once with a six-digit code, and push multi-gigabyte 4K movies or 140 GB LLM checkpoints at cable speed — with folder trees, timestamps, permissions, and Finder tags preserved, non-destructive "Keep Both" naming, and automatic resume if a cable is bumped.
 
-> **Status:** Working as a native macOS app and CLI, tested end-to-end over loopback (54 tests). Real two-Mac Thunderbolt cable throughput benchmarks are on the [roadmap](#roadmap); transfer times below are estimated from typical sustained link speeds.
+> **Status:** Working as a native macOS app and CLI, tested end-to-end over loopback (57 tests). Real two-Mac Thunderbolt cable throughput benchmarks are on the [roadmap](#roadmap); transfer times below are estimated from typical sustained link speeds.
 
 ---
 
@@ -131,7 +131,7 @@ thundercopy send model.gguf --host 169.254.100.2:53210 # direct IP when mDNS dis
 
 ```bash
 ./scripts/ci.sh        # debug build + full test suite + release build
-swift test             # run unit + loopback end-to-end tests (54 tests)
+swift test             # run unit + loopback end-to-end tests (57 tests)
 ```
 
 | Path | Role |
@@ -149,9 +149,9 @@ swift test             # run unit + loopback end-to-end tests (54 tests)
 Versions use calendar tags (`v2026.12.25`, etc.):
 
 ```bash
-./scripts/build-app.sh         # dist/ThunderCopy.app + ThunderCopy-<version>-macos-<arch>.zip
-./scripts/release.sh           # CI + release build + dist/ zip + local tag
-./scripts/release.sh --push    # also push and create GitHub release (requires gh)
+./scripts/build-app.sh         # dist/ThunderCopy.app + .dmg + .zip + .sha256
+./scripts/release.sh           # CI + release build + dist/ dmg/zip + local tag
+./scripts/release.sh --push    # also push branch and tag to origin
 ```
 
 **Roadmap:**
@@ -164,3 +164,9 @@ Versions use calendar tags (`v2026.12.25`, etc.):
 ## License
 
 [Apache-2.0](LICENSE)
+
+---
+
+Copyright © 2026 Dan Park.
+Released under the [Apache License 2.0](LICENSE).
+Made with ❤️ in California.

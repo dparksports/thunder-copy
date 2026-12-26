@@ -11,15 +11,14 @@ struct IncomingRequestSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top, spacing: 14) {
-                Image(systemName: "laptopcomputer")
-                    .font(.system(size: 36, weight: .light))
-                    .foregroundStyle(.secondary)
+                DeviceIconBadge(model: nil, name: request.peer.name, size: 46, highlighted: true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(request.peer.name) wants to send you files")
                         .font(.title3)
                         .fontWeight(.semibold)
                     Text("\(Format.items(request.info)) · \(Format.bytes(request.info.bytes))")
                         .foregroundStyle(.secondary)
+                        .monospacedDigit()
                     Text(Format.list(request.names))
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -31,7 +30,10 @@ struct IncomingRequestSheet: View {
                 Text("Save to")
                     .font(.callout)
                     .fontWeight(.medium)
-                HStack {
+                HStack(spacing: 8) {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: request.destination.path))
+                        .resizable()
+                        .frame(width: 18, height: 18)
                     Text(Format.abbreviatedPath(request.destination))
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -39,6 +41,13 @@ struct IncomingRequestSheet: View {
                     Button("Change…") {
                         Panel.chooseDestination { url in model.changeIncomingDestination(to: url) }
                     }
+                    .controlSize(.small)
+                }
+                if request.status.isReady, let free = request.status.freeBytes {
+                    Text("\(Format.bytes(free)) available on \(request.status.volumeName)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
                 }
             }
 

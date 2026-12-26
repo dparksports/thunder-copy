@@ -68,6 +68,19 @@ public enum Format {
     public static func name(_ path: [String]) -> String {
         path.last ?? ""
     }
+
+    /// Hardware-accurate SF Symbol name for a Mac, matching AirDrop and Finder's sidebar.
+    public static func deviceSymbol(model: String?, name: String) -> String {
+        let candidates = [model, name].compactMap { $0?.lowercased() }
+        for text in candidates {
+            if text.contains("mac studio") || text.contains("macstudio") { return "macstudio" }
+            if text.contains("mac mini") || text.contains("macmini") { return "macmini" }
+            if text.contains("mac pro") || text.contains("macpro") { return "macpro.gen3" }
+            if text.contains("imac") { return "desktopcomputer" }
+            if text.contains("macbook") { return "macbook" }
+        }
+        return "laptopcomputer"
+    }
 }
 
 /// A failure in words a person can act on.

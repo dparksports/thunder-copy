@@ -55,5 +55,30 @@
             </array>
         </dict>
     </array>
+
+    <!-- Exposes "Send with ThunderCopy" in Finder's Services menu. -->
+    <key>NSServices</key>
+    <array>
+        <dict>
+            <key>NSMenuItem</key>
+            <dict>
+                <key>default</key>
+                <string>Send with ThunderCopy</string>
+            </dict>
+            <key>NSMessage</key>
+            <string>sendFilesFromService</string>
+            <key>NSPortName</key>
+            <string>ThunderCopy</string>
+            <key>NSSendFileTypes</key>
+            <array>
+                <string>public.item</string>
+            </array>
+            <key>NSSendTypes</key>
+            <array>
+                <string>public.file-url</string>
+                <string>NSFilenamesPboardType</string>
+            </array>
+        </dict>
+    </array>
 </dict>
 </plist>

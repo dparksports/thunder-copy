@@ -9,6 +9,7 @@ public final class SettingsStore: @unchecked Sendable {
         static let deviceName = "deviceName"
         static let destinationPath = "destinationPath"
         static let autoAcceptTrusted = "autoAcceptTrusted"
+        static let playsSounds = "playsSounds"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -71,6 +72,15 @@ public final class SettingsStore: @unchecked Sendable {
         get { defaults.bool(forKey: Key.autoAcceptTrusted) }
         set {
             defaults.set(newValue, forKey: Key.autoAcceptTrusted)
+            notify()
+        }
+    }
+
+    /// Play subtle system cues when requests arrive or transfers finish.
+    public var playsSounds: Bool {
+        get { defaults.object(forKey: Key.playsSounds) as? Bool ?? true }
+        set {
+            defaults.set(newValue, forKey: Key.playsSounds)
             notify()
         }
     }

@@ -37,4 +37,14 @@ ZIP="dist/ThunderCopy-${VERSION#v}-macos-$(echo "$ARCHS" | tr ' ' '+').zip"
 rm -f "$ZIP" "$ZIP.sha256"
 ditto -c -k --keepParent "$APP" "$ZIP"
 shasum -a 256 "$ZIP" | sed "s| .*/| |" > "$ZIP.sha256"
-echo "built $APP and $ZIP"
+
+DMG="dist/ThunderCopy-${VERSION#v}-macos-$(echo "$ARCHS" | tr ' ' '+').dmg"
+DMG_STAGE="$(mktemp -d "${TMPDIR:-/tmp}/thundercopy-dmg.XXXXXX")"
+trap 'rm -rf "$DMG_STAGE"' EXIT
+cp -R "$APP" "$DMG_STAGE/"
+ln -s /Applications "$DMG_STAGE/Applications"
+rm -f "$DMG" "$DMG.sha256"
+hdiutil create -volname "ThunderCopy" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG" >/dev/null
+shasum -a 256 "$DMG" | sed "s| .*/| |" > "$DMG.sha256"
+
+echo "built $APP, $DMG, and $ZIP"

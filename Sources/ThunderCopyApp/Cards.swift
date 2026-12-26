@@ -6,11 +6,19 @@ struct OutgoingCard: View {
     @Environment(AppModel.self) private var model
     let transfer: OutgoingTransfer
 
+    private var activeLink: LinkKind? {
+        if case .sending(let link) = transfer.stage { return link }
+        return nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(transfer.headline)
                     .font(.headline)
+                if let link = activeLink {
+                    LinkBadge(link: link)
+                }
                 Spacer()
                 if !transfer.itemsDescription.isEmpty {
                     Text(transfer.itemsDescription)

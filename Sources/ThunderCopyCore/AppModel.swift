@@ -277,11 +277,21 @@ public struct UserAlert: Identifiable, Sendable {
     private var started = false
     private var keepAwake: NSObjectProtocol?
 
+    /// High-level events for platform feedback (notifications, subtle sounds, VoiceOver).
+    public enum Event: Sendable {
+        case incomingRequest(peerName: String, itemsDescription: String)
+        case sent(peerName: String, itemsDescription: String)
+        case received(peerName: String, itemsDescription: String, revealURL: URL)
+        case failed(title: String)
+    }
+
     public var alert: UserAlert?
     /// Asks the app to bring its window forward (an offer arrived).
     public var onAttentionNeeded: (() -> Void)?
     /// "Show in Finder".
     public var onReveal: ((URL) -> Void)?
+    /// Platform feedback hook for sounds, notifications, and accessibility announcements.
+    public var onEvent: ((Event) -> Void)?
 
     public init(configuration: Configuration = Configuration()) throws {
         settings = SettingsStore(defaults: configuration.defaults)
@@ -319,6 +329,26 @@ public struct UserAlert: Identifiable, Sendable {
         if let outgoing, !outgoing.isFinished { return true }
         if let incoming, !incoming.isFinished { return true }
         return false
+    }
+
+    /// Combined completion fraction (0...1) across all active transfers, for the Dock tile and menu bar.
+    public var activeTransferProgress: Double? {
+        var done: UInt64 = 0
+        var total: UInt64 = 0
+        var active = false
+        if let outgoing, !outgoing.isFinished {
+            active = true
+            done &+= outgoing.progress.bytesDone
+            total &+= outgoing.progress.bytesTotal
+        }
+        if let incoming, !incoming.isFinished {
+            active = true
+            done &+= incoming.progress.bytesDone
+            total &+= incoming.progress.bytesTotal
+        }
+        guard active else { return nil }
+        guard total > 0 else { return 0 }
+        return min(1, Double(done) / Double(total))
     }
 
     // MARK: Lifecycle
@@ -404,6 +434,7 @@ public struct UserAlert: Identifiable, Sendable {
                                       names: offer.topLevelNames, destination: settings.destination)
         incomingRequest = request
         onAttentionNeeded?()
+        onEvent?(.incomingRequest(peerName: offer.peer.name, itemsDescription: Format.items(offer.info)))
 
         // The sender waits three minutes; answer at two rather than let the line drop.
         let limit = requestTimeout
@@ -463,16 +494,22 @@ public struct UserAlert: Identifiable, Sendable {
             transfer.apply(transfer.reporter?.latest ?? transfer.progress)
             transfer.savedPaths = completion.results.compactMap { if case .saved(let path) = $0.outcome { return path } else { return nil } }
             transfer.settle(.received)
+            onEvent?(.received(peerName: transfer.peer.name, itemsDescription: Format.items(transfer.info), revealURL: transfer.revealURL))
         case .interrupted:
-            if let transfer = incoming, transfer.id == id { transfer.settle(.interrupted) }
+            if let transfer = incoming, transfer.id == id {
+                transfer.settle(.interrupted)
+                onEvent?(.failed(title: transfer.headline))
+            }
         case .cancelled:
             if let transfer = incoming, transfer.id == id { transfer.settle(.cancelled(byUser: transfer.cancelRequested)) }
         case .failed(let error, let canResume):
             guard accepted.contains(id) else { return }   // refused before anyone was asked; nothing to show
             if let transfer = incoming, transfer.id == id {
                 transfer.settle(.failed(error.presentation, canResume: canResume))
+                onEvent?(.failed(title: error.presentation.title))
             } else {
                 alert = UserAlert(title: "The files couldn't be saved.", message: error.presentation.explanation)
+                onEvent?(.failed(title: "The files couldn't be saved."))
             }
         }
     }
@@ -577,8 +614,12 @@ public struct UserAlert: Identifiable, Sendable {
                 _ = try await coordinator.send(manifest, to: peer, reporter: reporter)
                 transfer.apply(reporter.latest)
                 transfer.succeed()
+                onEvent?(.sent(peerName: peer.name, itemsDescription: transfer.itemsDescription))
             } catch {
                 transfer.fail(error)
+                if case .failed(let problem) = transfer.stage {
+                    onEvent?(.failed(title: problem.title))
+                }
             }
             reloadTrusted()
         }
@@ -612,6 +653,10 @@ public struct UserAlert: Identifiable, Sendable {
 
     public func setAcceptsFromTrustedAutomatically(_ enabled: Bool) {
         settings.acceptsFromTrustedAutomatically = enabled
+    }
+
+    public func setPlaysSounds(_ enabled: Bool) {
+        settings.playsSounds = enabled
     }
 
     public func forget(_ peer: TrustedPeer) {

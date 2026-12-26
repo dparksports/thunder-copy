@@ -85,6 +85,7 @@ enum Capture {
         .frame(width: width))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 400),
                               styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.alphaValue = 0
         window.ignoresMouseEvents = true
         window.isReleasedWhenClosed = false
@@ -260,8 +261,21 @@ enum Snapshotter {
                 model.coordinator.trustStore.trust(TrustedPeer(fingerprint: "3c4d", name: "Alice’s MacBook Pro", publicKey: randomBytes(32),
                                                                 addedAt: Date.now.addingTimeInterval(-3_600)))
                 model.debugReloadTrusted()
-            }, view: { AnyView(SettingsView().environment($0)) }),
-            State(name: "settings-empty", prepare: { _ in }, view: { AnyView(SettingsView().environment($0)) }),
+            }, view: { AnyView(SettingsView(initialTab: .general).environment($0)) }),
+            State(name: "settings-trusted", prepare: { model in
+                model.coordinator.trustStore.trust(TrustedPeer(fingerprint: "1a2b3c4d5e6f7a8b", name: "Bob’s Mac mini", publicKey: randomBytes(32),
+                                                                addedAt: Date.now.addingTimeInterval(-86_400 * 12)))
+                model.coordinator.trustStore.trust(TrustedPeer(fingerprint: "9c8d7e6f5a4b3c2d", name: "Alice’s MacBook Pro", publicKey: randomBytes(32),
+                                                                addedAt: Date.now.addingTimeInterval(-3_600)))
+                model.debugReloadTrusted()
+            }, view: { AnyView(SettingsView(initialTab: .trusted).environment($0)) }),
+            State(name: "settings-network", prepare: { model in
+                withLink(model)
+            }, view: { AnyView(SettingsView(initialTab: .network).environment($0)) }),
+            State(name: "settings-empty", prepare: { _ in }, view: { AnyView(SettingsView(initialTab: .trusted).environment($0)) }),
+            State(name: "popover-diagnostics", width: 340, prepare: { model in
+                withLink(model)
+            }, view: { AnyView(LinkDiagnosticsPopover().environment($0)) }),
         ]
     }
 }
