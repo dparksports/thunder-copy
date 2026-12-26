@@ -8,6 +8,8 @@
 
 ThunderCopy is a native macOS app and CLI for moving massive files and directories peer-to-peer with zero cloud, zero accounts, and zero NAS. Plug in a Thunderbolt 4 / USB4 cable between two Macs, pair once with a six-digit code, and push multi-gigabyte 4K movies or 140 GB LLM checkpoints at cable speed — with folder trees, timestamps, permissions, and Finder tags preserved, non-destructive "Keep Both" naming, and automatic resume if a cable is bumped.
 
+> **Download for Mac (Apple silicon, macOS 14+):** [**Download ThunderCopy.dmg (Latest Release)**](https://github.com/dparksports/thunder-copy/releases/download/v2026.12.26.2/ThunderCopy-2026.12.26.2-macos-arm64.dmg) · [All Releases](https://github.com/dparksports/thunder-copy/releases/latest)
+>
 > **Status:** Working as a native macOS app and CLI, tested end-to-end over loopback (57 tests). Real two-Mac Thunderbolt cable throughput benchmarks are on the [roadmap](#roadmap); transfer times below are estimated from typical sustained link speeds.
 
 ---
@@ -81,15 +83,21 @@ Built-in safeguards:
 
 Settings (`⌘,`) lets you configure your visible Mac name, destination folder, and trusted Macs list.
 
-### Build and Run
+### Download (No Developer Tools Needed)
+
+1. Download [**ThunderCopy-2026.12.26.2-macos-arm64.dmg**](https://github.com/dparksports/thunder-copy/releases/download/v2026.12.26.2/ThunderCopy-2026.12.26.2-macos-arm64.dmg) (or visit the [Latest Release](https://github.com/dparksports/thunder-copy/releases/latest) page).
+2. Open the `.dmg` and drag **ThunderCopy** into **Applications**.
+3. On first launch, `Control-click ▸ Open` once if macOS asks (the app is ad-hoc signed rather than notarized), then click **Allow** when prompted for **Local Network** access.
+
+### Build from Source
 
 ```bash
 git clone https://github.com/dparksports/thunder-copy.git && cd thunder-copy
-scripts/build-app.sh        # builds dist/ThunderCopy.app, zip, and SHA-256
+scripts/build-app.sh        # builds dist/ThunderCopy.app, .dmg, .zip, and SHA-256
 open dist/ThunderCopy.app
 ```
 
-Only the Xcode Command Line Tools (Swift 5.9+ on macOS 14+) are required. Allow **Local Network** access on first launch so Macs can discover each other. Because the app is ad-hoc signed rather than notarized, browser-downloaded copies may need `Control-click ▸ Open` once.
+Only the Xcode Command Line Tools (Swift 5.9+ on macOS 14+) are required. Allow **Local Network** access on first launch so Macs can discover each other.
 
 ---
 
