@@ -10,7 +10,7 @@ ThunderCopy is a native macOS app and CLI for moving massive files and directori
 
 > **Download for Mac (Apple silicon, macOS 14+):** [**Download ThunderCopy.dmg (Latest Release)**](https://github.com/dparksports/thunder-copy/releases/download/v2026.12.26.2/ThunderCopy-2026.12.26.2-macos-arm64.dmg) · [All Releases](https://github.com/dparksports/thunder-copy/releases/latest)
 >
-> **Status:** Working as a native macOS app and CLI, tested end-to-end over loopback (57 tests). Real two-Mac Thunderbolt cable throughput benchmarks are on the [roadmap](#roadmap); transfer times below are estimated from typical sustained link speeds.
+> **Status:** Working as a native macOS app and CLI, tested end-to-end over loopback (57 tests). **Observed real-world speed:** ~850 MB/s over Thunderbolt between a MacBook Pro (M6) and a MacBook Air (M4); transfer times in the table below are estimated from typical link speeds.
 
 ---
 
@@ -163,7 +163,7 @@ Versions use calendar tags (`v2026.12.25`, etc.):
 ```
 
 **Roadmap:**
-- Real-world two-Mac Thunderbolt cable throughput benchmarks
+- Additional two-Mac Thunderbolt cable throughput benchmarks (observed ~850 MB/s between MacBook Pro M6 and MacBook Air M4)
 - Developer ID signing and notarization
 - Universal binary (Apple silicon + Intel)
 - Keychain-backed identity key storage
