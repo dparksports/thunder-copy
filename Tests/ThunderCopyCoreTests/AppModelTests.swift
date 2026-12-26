@@ -348,6 +348,41 @@ import Testing
         #expect(receiverEvents.contains("received:\(senderName)"))
     }
 
+    @Test func unencryptedWiredTransferRequiresBothSidesAndVerifiesFiles() async throws {
+        let pair = try makePair()
+        try await waitUntil(10, "the sender to see the other Mac") { pair.sender.peers.count == 1 }
+
+        // Sender opts in, receiver does NOT -> must stay encrypted (no silent downgrade).
+        pair.sender.setUnencryptedOnWired(true)
+        #expect(pair.sender.settings.unencryptedOnWired == true)
+        #expect(pair.receiver.settings.unencryptedOnWired == false)
+
+        try await send(try write("still-encrypted.txt", "encrypted payload"), from: pair.sender)
+        try await waitUntil(15, "first request") { pair.receiver.incomingRequest != nil }
+        #expect(pair.receiver.incomingRequest?.requestsUnencrypted == true)
+        pair.receiver.acceptIncoming()
+        try await waitUntil(20, "first transfer") {
+            pair.receiver.incoming?.stage == .received && pair.sender.outgoing?.stage == .sent
+        }
+        #expect(pair.receiver.incoming?.isUnencrypted == false)
+        #expect(try Data(contentsOf: pair.inbox.appendingPathComponent("still-encrypted.txt")) == Data("encrypted payload".utf8))
+
+        // Both sides opt in -> streams without AES-GCM and still SHA-256 verifies the file.
+        pair.receiver.setUnencryptedOnWired(true)
+        pair.sender.dismissOutgoing()
+        pair.receiver.dismissIncoming()
+
+        let payload = String(repeating: "ThunderCopy-BareMetal-", count: 4096)
+        try await send(try write("bare-metal.txt", payload), from: pair.sender)
+        try await waitUntil(15, "second request") { pair.receiver.incomingRequest != nil }
+        pair.receiver.acceptIncoming()
+        try await waitUntil(20, "second transfer") {
+            pair.receiver.incoming?.stage == .received && pair.sender.outgoing?.stage == .sent
+        }
+        #expect(pair.receiver.incoming?.isUnencrypted == true)
+        #expect(try Data(contentsOf: pair.inbox.appendingPathComponent("bare-metal.txt")) == Data(payload.utf8))
+    }
+
     @Test func failuresComeWithSomethingToDo() {
         #expect(TransferError.connectionFailed("Broken pipe").presentation.title == "The connection to the other Mac was lost.")
         #expect(TransferError.peerDeclined(.busy).presentation.canRetry)

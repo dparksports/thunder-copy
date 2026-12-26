@@ -95,6 +95,19 @@ struct LinkBadge: View {
     }
 }
 
+/// Transparent indicator shown whenever AES-GCM is skipped over a wired link.
+struct UnencryptedBadge: View {
+    var body: some View {
+        Label("Unencrypted · SHA-256", systemImage: "lock.open")
+            .font(.caption)
+            .fontWeight(.medium)
+            .foregroundStyle(.orange)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Color.orange.opacity(0.12)))
+    }
+}
+
 /// The one line at the top of the window: what's going on and what to do next.
 struct ConnectionBar: View {
     let connection: ConnectionPresentation

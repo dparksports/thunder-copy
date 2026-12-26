@@ -7,8 +7,13 @@ struct OutgoingCard: View {
     let transfer: OutgoingTransfer
 
     private var activeLink: LinkKind? {
-        if case .sending(let link) = transfer.stage { return link }
+        if case .sending(let link, _) = transfer.stage { return link }
         return nil
+    }
+
+    private var isUnencrypted: Bool {
+        if case .sending(_, let unencrypted) = transfer.stage { return unencrypted }
+        return false
     }
 
     var body: some View {
@@ -18,6 +23,9 @@ struct OutgoingCard: View {
                     .font(.headline)
                 if let link = activeLink {
                     LinkBadge(link: link)
+                }
+                if isUnencrypted {
+                    UnencryptedBadge()
                 }
                 Spacer()
                 if !transfer.itemsDescription.isEmpty {
@@ -89,9 +97,12 @@ struct IncomingCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(transfer.headline)
                     .font(.headline)
+                if transfer.isUnencrypted {
+                    UnencryptedBadge()
+                }
                 Spacer()
                 Text(Format.items(transfer.info))
                     .font(.callout)

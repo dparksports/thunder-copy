@@ -9,23 +9,26 @@ public struct IncomingOffer: Sendable {
     /// Six digits when this Mac doesn't yet trust the sender; nil otherwise.
     public let pairingCode: String?
     public let manifestDigest: Data
+    /// True when the sender requested unencrypted wired streaming.
+    public let requestsUnencrypted: Bool
     /// What the person on this Mac is being asked to take, by name: "Photos", "report.pdf".
     public var topLevelNames: [String] { items.map(\.name) }
     private let items: [ManifestItem]
 
     init(transferID: String, peer: PeerIdentity, info: TransferInfo, pairingCode: String?, manifestDigest: Data,
-         items: [ManifestItem]) {
+         items: [ManifestItem], requestsUnencrypted: Bool = false) {
         self.transferID = transferID
         self.peer = peer
         self.info = info
         self.pairingCode = pairingCode
         self.manifestDigest = manifestDigest
         self.items = items.filter { $0.path.count == 1 }
+        self.requestsUnencrypted = requestsUnencrypted
     }
 }
 
 public enum ConsentDecision: Sendable {
-    case accept(destination: URL)
+    case accept(destination: URL, allowUnencrypted: Bool = false)
     case decline(DeclineReason)
 }
 
@@ -33,7 +36,7 @@ public enum ConsentDecision: Sendable {
 public enum SendPhase: Hashable, Sendable {
     case connecting
     case waitingForAcceptance(code: String?, peerName: String)
-    case streaming(link: LinkKind)
+    case streaming(link: LinkKind, unencrypted: Bool)
 }
 
 public struct ReceiveStart {
@@ -44,6 +47,7 @@ public struct ReceiveStart {
     /// This offer continued an earlier, interrupted one.
     public let isResume: Bool
     public let destination: URL
+    public let isUnencrypted: Bool
 }
 
 public enum ReceiveOutcome: Sendable {
@@ -147,7 +151,7 @@ public final class Coordinator: @unchecked Sendable {
 
     // MARK: Sending
 
-    public func send(_ manifest: TransferManifest, to peer: Peer, reporter: ProgressTracker) async throws -> Completion {
+    public func send(_ manifest: TransferManifest, to peer: Peer, reporter: ProgressTracker, unencrypted: Bool = false) async throws -> Completion {
         guard locked({ () -> Bool in
             let free = !sending
             if free { sending = true }
@@ -174,7 +178,9 @@ public final class Coordinator: @unchecked Sendable {
             }
             try throwIfSendCancelled()
             onSendPhase?(.waitingForAcceptance(code: handshake.pairingCode, peerName: handshake.peer.name))
-            try await connection.sendRecord(type: RecordType.message, payload: try Message.offer(manifest.offer).encoded())
+            let wiredLink = peer.link == .thunderbolt || peer.link == .ethernet || configuration.restrictToLoopback
+            let offer = manifest.offer.withUnencrypted(unencrypted && wiredLink)
+            try await connection.sendRecord(type: RecordType.message, payload: try Message.offer(offer).encoded())
 
             // How long to wait is the receiver's user's call; they get two minutes before it counts as no answer.
             let reply = try await withTimeout(180, onTimeout: Self.closer(connection)) { try await Self.receiveMessage(connection) }
@@ -187,7 +193,9 @@ public final class Coordinator: @unchecked Sendable {
             trustStore.trust(TrustedPeer(fingerprint: handshake.peer.fingerprint, name: handshake.peer.name,
                                          publicKey: handshake.peer.publicKey))
             try throwIfSendCancelled()
-            onSendPhase?(.streaming(link: peer.link))
+            let streamUnencrypted = offer.wantsUnencrypted && acceptance.isUnencrypted
+            if streamUnencrypted { await connection.activatePlaintext() }
+            onSendPhase?(.streaming(link: peer.link, unencrypted: streamUnencrypted))
             let sender = Sender(manifest: manifest, connection: connection, acceptance: acceptance, reporter: reporter)
             return try await sender.run()
         } catch {
@@ -312,14 +320,14 @@ public final class Coordinator: @unchecked Sendable {
 
         let decision = await consent(IncomingOffer(transferID: transferID, peer: peer, info: offer.info,
                                                    pairingCode: pairingCode, manifestDigest: offer.manifestDigest,
-                                                   items: offer.items))
+                                                   items: offer.items, requestsUnencrypted: offer.wantsUnencrypted))
         let reporter = ProgressTracker()
         switch decision {
         case .decline(let reason):
             await Self.decline(connection, reason)
             onReceiveFinished?(transferID, .cancelled)
 
-        case .accept(let destination):
+        case .accept(let destination, let allowUnencrypted):
             let session: ReceiveSession
             do {
                 session = try ReceiveSession.accept(offer, from: peer, destination: destination, reporter: reporter)
@@ -330,7 +338,11 @@ public final class Coordinator: @unchecked Sendable {
                 return
             }
 
-            try await connection.sendRecord(type: RecordType.message, payload: try Message.accepted(session.acceptance).encoded())
+            let wired = await isWiredConnection(connection)
+            let streamUnencrypted = offer.wantsUnencrypted && allowUnencrypted && wired
+            let acceptance = session.acceptance.withUnencrypted(streamUnencrypted)
+            try await connection.sendRecord(type: RecordType.message, payload: try Message.accepted(acceptance).encoded())
+            if streamUnencrypted { await connection.activatePlaintext() }
             // The user approved this Mac; from now on its transfers don't need a code.
             trustStore.trust(TrustedPeer(fingerprint: peer.fingerprint, name: peer.name, publicKey: peer.publicKey))
 
@@ -338,7 +350,7 @@ public final class Coordinator: @unchecked Sendable {
             reporter.configure(bytesTotal: offer.info.bytes, itemsTotal: offer.items.count,
                                bytesAlreadyDone: alreadyDone, itemsAlreadyDone: session.acceptance.completed.count)
             onReceiveStarted?(ReceiveStart(transferID: transferID, peer: peer, info: offer.info, reporter: reporter,
-                                           isResume: session.isResume, destination: destination))
+                                           isResume: session.isResume, destination: destination, isUnencrypted: streamUnencrypted))
 
             let outcome = await stream(connection, session: session)
             onReceiveFinished?(transferID, outcome)
@@ -419,6 +431,13 @@ public final class Coordinator: @unchecked Sendable {
     }
 
     // MARK: Helpers
+
+    private func isWiredConnection(_ connection: Connection) async -> Bool {
+        if configuration.restrictToLoopback { return true }
+        if let name = await connection.usedInterfaceName(), linkMonitor.isThunderbolt(name) { return true }
+        let kind = await connection.usedInterfaceType()
+        return kind == .wiredEthernet || kind == .loopback
+    }
 
     /// Says why not, then gives the notice a moment to reach the other Mac before the
     /// line goes down, so its screen can give the reason rather than "connection lost".

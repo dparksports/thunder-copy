@@ -44,9 +44,9 @@ struct ThunderCopyCLI {
     ThunderCopy — files between nearby Macs, Thunderbolt-first
 
     USAGE:
-      thundercopy send <file|folder...> --to NAME [--timeout S]   send to a discovered Mac
-      thundercopy send <file|folder...> --host IP:PORT            send when discovery is blocked
-      thundercopy receive [--dir PATH] [--port N] [--name NAME] [--yes]
+      thundercopy send <file|folder...> --to NAME [--timeout S] [--no-encrypt]
+      thundercopy send <file|folder...> --host IP:PORT [--no-encrypt]
+      thundercopy receive [--dir PATH] [--port N] [--name NAME] [--yes] [--allow-unencrypted]
       thundercopy list [--timeout S]
       thundercopy status
       thundercopy unpair <name-or-fingerprint> | --all
@@ -188,9 +188,10 @@ struct ThunderCopyCLI {
             throw TransferError.connectionFailed("name the recipient with --to NAME or --host IP:PORT")
         }
 
+        let unencrypted = arguments.has("no-encrypt")
         let manifest = try ManifestBuilder.build(urls)
         let total = ByteCountFormatter.string(fromByteCount: Int64(bitPattern: manifest.info.bytes), countStyle: .file)
-        print("sending \(manifest.info.itemCount) item(s), \(total), to \(peer.name)…")
+        print("sending \(manifest.info.itemCount) item(s), \(total), to \(peer.name)\(unencrypted ? " (unencrypted if wired & allowed, SHA-256 verified)" : "")…")
 
         let reporter = ProgressTracker()
         reporter.observe { snapshot in
@@ -198,7 +199,7 @@ struct ThunderCopyCLI {
             print("\r  \(done) / \(total) (\(Int(snapshot.fraction * 100))%)   ", terminator: "")
             fflush(stdout)
         }
-        let completion = try await coordinator.send(manifest, to: peer, reporter: reporter)
+        let completion = try await coordinator.send(manifest, to: peer, reporter: reporter, unencrypted: unencrypted)
         print("\r\(String(repeating: " ", count: 60))\r")
 
         var failures = 0
@@ -218,13 +219,15 @@ struct ThunderCopyCLI {
         let coordinator = try coordinator(arguments)
         let destination = arguments.value("dir").map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) } ?? defaultDestination
         let unattended = arguments.has("yes")
+        let allowUnencrypted = arguments.has("allow-unencrypted")
 
         coordinator.consent = { offer in
             let size = ByteCountFormatter.string(fromByteCount: Int64(bitPattern: offer.info.bytes), countStyle: .file)
-            let summary = "\(offer.peer.name) wants to send \(offer.info.itemCount) item(s), \(size)"
+            let modeNote = (offer.requestsUnencrypted && allowUnencrypted) ? " [unencrypted wired, SHA-256 verified]" : ""
+            let summary = "\(offer.peer.name) wants to send \(offer.info.itemCount) item(s), \(size)\(modeNote)"
             if unattended {
                 print("\(summary) — accepting")
-                return .accept(destination: destination)
+                return .accept(destination: destination, allowUnencrypted: allowUnencrypted)
             }
             print("\n\(summary):")
             if let code = offer.pairingCode {
@@ -232,7 +235,9 @@ struct ThunderCopyCLI {
             }
             print("accept? [Y/n] ", terminator: "")
             guard let answer = readLine()?.lowercased() else { return .decline(.noAnswer) }
-            return answer.isEmpty || answer == "y" || answer == "yes" ? .accept(destination: destination) : .decline(.byUser)
+            return answer.isEmpty || answer == "y" || answer == "yes"
+                ? .accept(destination: destination, allowUnencrypted: allowUnencrypted)
+                : .decline(.byUser)
         }
         coordinator.onReceiveFinished = { _, outcome in
             switch outcome {

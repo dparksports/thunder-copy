@@ -8,9 +8,9 @@
 
 ThunderCopy is a native macOS app and CLI for moving massive files and directories peer-to-peer with zero cloud, zero accounts, and zero NAS. Plug in a Thunderbolt 4 / USB4 cable between two Macs, pair once with a six-digit code, and push multi-gigabyte 4K movies or 140 GB LLM checkpoints at cable speed — with folder trees, timestamps, permissions, and Finder tags preserved, non-destructive "Keep Both" naming, and automatic resume if a cable is bumped.
 
-> **Download for Mac (Apple silicon, macOS 14+):** [**Download ThunderCopy.dmg (Latest Release)**](https://github.com/dparksports/thunder-copy/releases/download/v2026.12.26.2/ThunderCopy-2026.12.26.2-macos-arm64.dmg) · [All Releases](https://github.com/dparksports/thunder-copy/releases/latest)
+> **Download for Mac (Apple silicon, macOS 14+):** [**Download ThunderCopy.dmg (Latest Release)**](https://github.com/dparksports/thunder-copy/releases/download/v2026.12.26.3/ThunderCopy-2026.12.26.3-macos-arm64.dmg) · [All Releases](https://github.com/dparksports/thunder-copy/releases/latest)
 >
-> **Status:** Working as a native macOS app and CLI, tested end-to-end over loopback (57 tests). **Observed real-world speed:** ~850 MB/s over Thunderbolt between a MacBook Pro (M6) and a MacBook Air (M4); transfer times in the table below are estimated from typical link speeds.
+> **Status:** Working as a native macOS app and CLI, tested end-to-end over loopback (58 tests). **Observed real-world speed:** ~850 MB/s over Thunderbolt between a MacBook Pro (M6) and a MacBook Air (M4); transfer times in the table below are estimated from typical link speeds.
 
 ---
 
@@ -85,7 +85,7 @@ Settings (`⌘,`) lets you configure your visible Mac name, destination folder, 
 
 ### Download (No Developer Tools Needed)
 
-1. Download [**ThunderCopy-2026.12.26.2-macos-arm64.dmg**](https://github.com/dparksports/thunder-copy/releases/download/v2026.12.26.2/ThunderCopy-2026.12.26.2-macos-arm64.dmg) (or visit the [Latest Release](https://github.com/dparksports/thunder-copy/releases/latest) page).
+1. Download [**ThunderCopy-2026.12.26.3-macos-arm64.dmg**](https://github.com/dparksports/thunder-copy/releases/download/v2026.12.26.3/ThunderCopy-2026.12.26.3-macos-arm64.dmg) (or visit the [Latest Release](https://github.com/dparksports/thunder-copy/releases/latest) page).
 2. Open the `.dmg` and drag **ThunderCopy** into **Applications**.
 3. On first launch, `Control-click ▸ Open` once if macOS asks (the app is ad-hoc signed rather than notarized), then click **Allow** when prompted for **Local Network** access.
 
@@ -139,7 +139,7 @@ thundercopy send model.gguf --host 169.254.100.2:53210 # direct IP when mDNS dis
 
 ```bash
 ./scripts/ci.sh        # debug build + full test suite + release build
-swift test             # run unit + loopback end-to-end tests (57 tests)
+swift test             # run unit + loopback end-to-end tests (58 tests)
 ```
 
 | Path | Role |

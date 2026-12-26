@@ -226,7 +226,7 @@ enum Snapshotter {
                 model.debugShow(selection: [SelectionItem(url: files.report)],
                                 problem: "report.pdf couldn't be read. Remove it from the list to send the rest.")
             }, view: main),
-            State(name: "sending", prepare: outgoing(.sending(link: .thunderbolt)), view: main),
+            State(name: "sending", prepare: outgoing(.sending(link: .thunderbolt, unencrypted: false)), view: main),
             State(name: "waiting-code", prepare: outgoing(.waitingForAcceptance(code: "294816", peerName: mini.name)), view: main),
             State(name: "waiting-trusted", prepare: outgoing(.waitingForAcceptance(code: nil, peerName: mini.name)), view: main),
             State(name: "sent", prepare: outgoing(.sent), view: main),
@@ -242,7 +242,7 @@ enum Snapshotter {
             State(name: "interrupted", prepare: incoming(.interrupted), view: main),
             State(name: "both-ways", prepare: { model in
                 withLink(model)
-                model.debugShow(outgoing: model.debugMakeOutgoing(peer: mini, stage: .sending(link: .thunderbolt)))
+                model.debugShow(outgoing: model.debugMakeOutgoing(peer: mini, stage: .sending(link: .thunderbolt, unencrypted: false)))
                 model.debugShow(incoming: model.debugMakeIncoming(peer: bob, stage: .receiving))
             }, view: main),
             State(name: "sheet-untrusted", width: 460, prepare: { _ in }, view: { sheet($0, $0.debugMakeRequest(peer: bob)) }),

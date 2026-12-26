@@ -169,6 +169,7 @@ struct TrustedRow: View {
 private struct NetworkSettingsTab: View {
     @Environment(AppModel.self) private var model
     @Stored private var copied = false
+    @Stored private var unencryptedOnWired = false
 
     private var thunderboltText: String {
         let link = model.link
@@ -206,6 +207,13 @@ private struct NetworkSettingsTab: View {
                 }
             }
 
+            Section("Bare-Metal Wired Transfers") {
+                Toggle("Skip encryption on Thunderbolt and Ethernet cables", isOn: $unencryptedOnWired)
+                Text("Improves throughput on direct wired cables by skipping AES-GCM framing. Both Macs must enable this setting; pairing and per-file SHA-256 verification stay on.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("This Mac's Identity") {
                 LabeledContent("Fingerprint") {
                     HStack(spacing: 8) {
@@ -231,5 +239,9 @@ private struct NetworkSettingsTab: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { unencryptedOnWired = model.settings.unencryptedOnWired }
+        .onChange(of: unencryptedOnWired) { _, enabled in
+            model.setUnencryptedOnWired(enabled)
+        }
     }
 }

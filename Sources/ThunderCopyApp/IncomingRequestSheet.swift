@@ -55,6 +55,15 @@ struct IncomingRequestSheet: View {
                 PairingCode(code: code, peerName: request.peer.name)
             }
 
+            if request.requestsUnencrypted && model.settings.unencryptedOnWired {
+                HStack(spacing: 8) {
+                    UnencryptedBadge()
+                    Text("Wired bare-metal mode: AES-GCM skipped, every file still SHA-256 verified.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             if let message = request.status.message {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)

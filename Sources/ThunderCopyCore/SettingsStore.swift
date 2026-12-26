@@ -10,6 +10,7 @@ public final class SettingsStore: @unchecked Sendable {
         static let destinationPath = "destinationPath"
         static let autoAcceptTrusted = "autoAcceptTrusted"
         static let playsSounds = "playsSounds"
+        static let unencryptedOnWired = "unencryptedOnWired"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -81,6 +82,16 @@ public final class SettingsStore: @unchecked Sendable {
         get { defaults.object(forKey: Key.playsSounds) as? Bool ?? true }
         set {
             defaults.set(newValue, forKey: Key.playsSounds)
+            notify()
+        }
+    }
+
+    /// Skip AES-GCM encryption on Thunderbolt and wired Ethernet links for maximum throughput.
+    /// Pairing and per-file SHA-256 verification remain active.
+    public var unencryptedOnWired: Bool {
+        get { defaults.bool(forKey: Key.unencryptedOnWired) }
+        set {
+            defaults.set(newValue, forKey: Key.unencryptedOnWired)
             notify()
         }
     }

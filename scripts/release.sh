@@ -54,17 +54,17 @@ ThunderCopy.app
 - Dock tile progress bar, native completion notifications with "Show in Finder", optional system sounds, and VoiceOver announcements.
 - First contact shows the same six-digit code on both screens. After that the two Macs are paired and transfers go through without prompts.
 - Incoming files ask first: who sent them, what and how big, where they'll be saved (with available disk space), with Decline always one click away.
-- Tabbed Settings (⌘,): General, Trusted Macs (with confirmation before forgetting), and Network diagnostics.
+- Tabbed Settings (⌘,): General, Trusted Macs (with confirmation before forgetting), and Network diagnostics (with optional bare-metal wired mode to skip AES-GCM over Thunderbolt/Ethernet while keeping pairing and SHA-256 verification).
 
 Command line
-- thundercopy status | list | send | receive | unpair, as before.
+- thundercopy status | list | send [--no-encrypt] | receive [--allow-unencrypted] | unpair.
 
 Both
 - Encrypted peer-to-peer transfers: X25519 key exchange, Ed25519 identities, a six-digit pairing code on first contact (committed nonce exchange), AES-GCM records with strict per-direction counters.
 - Thunderbolt Bridge–first path selection (IOKit + ifconfig + SystemConfiguration), Bonjour discovery with direct-IP fallback.
 - Folders, symlinks, permissions, creation/modification dates and Finder tags are preserved. Existing files are never overwritten; name collisions get "name 2".
 - Content-keyed resume: an interrupted transfer continues from the verified bytes.
-- 57 tests, including two full app instances transferring over loopback.
+- 58 tests, including two full app instances transferring over loopback (encrypted and bare-metal wired).
 
 Binaries: macOS 14+, Apple silicon. The app is signed ad hoc — if macOS warns when you open a downloaded copy, Control-click it once and choose Open. The first launch asks for Local Network access; allow it so the other Mac appears. Verify with the .sha256 files.
 EOF

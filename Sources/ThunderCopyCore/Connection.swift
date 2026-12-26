@@ -19,6 +19,11 @@ public enum RecordType {
 /// expects, never with anything taken from the wire, so reordered, replayed
 /// or reflected frames fail to open.
 public actor Connection {
+    public enum Mode: Sendable {
+        case encrypted(SessionKeys)
+        case unencrypted
+    }
+
     public enum Failure: Error, Equatable, Sendable {
         case closedByPeer
         case notConnected
@@ -38,7 +43,7 @@ public actor Connection {
     private var buffer = Data()
     private var peerFinished = false
     private var failure: Error?
-    private var keys: SessionKeys?
+    private var mode: Mode?
     private var sendCounter: UInt64 = 0
     private var recvCounter: UInt64 = 0
     private var readyWaiters: [CheckedContinuation<Void, Error>] = []
@@ -96,6 +101,11 @@ public actor Connection {
         queue.sync { nw.currentPath?.availableInterfaces.first?.name }
     }
 
+    /// Interface type of the active path (wiredEthernet, wifi, loopback, etc.).
+    public func usedInterfaceType() -> NWInterface.InterfaceType? {
+        queue.sync { nw.currentPath?.availableInterfaces.first?.type }
+    }
+
     // MARK: Sending
 
     private func write(_ data: Data) async throws {
@@ -115,20 +125,30 @@ public actor Connection {
     }
 
     public func sendRecord(type: UInt8, payload: Data) async throws {
-        guard let keys else { throw Failure.notEncrypted }
-        let nonce = try AES.GCM.Nonce(data: Self.nonce(sendCounter))
-        sendCounter &+= 1
+        switch mode {
+        case nil:
+            throw Failure.notEncrypted
+        case .encrypted(let keys):
+            let nonce = try AES.GCM.Nonce(data: Self.nonce(sendCounter))
+            sendCounter &+= 1
 
-        var plaintext = Data(capacity: payload.count + 1)
-        plaintext.append(type)
-        plaintext.append(payload)
-        let sealed = try AES.GCM.seal(plaintext, using: keys.sending, nonce: nonce)
+            var plaintext = Data(capacity: payload.count + 1)
+            plaintext.append(type)
+            plaintext.append(payload)
+            let sealed = try AES.GCM.seal(plaintext, using: keys.sending, nonce: nonce)
 
-        var frame = Data(capacity: 4 + sealed.ciphertext.count + Self.tagLength)
-        frame.appendBE(UInt32(sealed.ciphertext.count + Self.tagLength))
-        frame.append(sealed.ciphertext)
-        frame.append(sealed.tag)
-        try await write(frame)
+            var frame = Data(capacity: 4 + sealed.ciphertext.count + Self.tagLength)
+            frame.appendBE(UInt32(sealed.ciphertext.count + Self.tagLength))
+            frame.append(sealed.ciphertext)
+            frame.append(sealed.tag)
+            try await write(frame)
+        case .unencrypted:
+            var frame = Data(capacity: 5 + payload.count)
+            frame.appendBE(UInt32(1 + payload.count))
+            frame.append(type)
+            frame.append(payload)
+            try await write(frame)
+        }
     }
 
     // MARK: Receiving
@@ -177,33 +197,48 @@ public actor Connection {
     }
 
     public func activateEncryption(_ keys: SessionKeys) {
-        self.keys = keys
+        self.mode = .encrypted(keys)
+    }
+
+    public func activatePlaintext() {
+        self.mode = .unencrypted
     }
 
     public func receiveRecord() async throws -> (type: UInt8, payload: Data) {
-        guard let keys else { throw Failure.notEncrypted }
-        let header = try await readExact(4)
-        let length = Int(header.readBE(UInt32.self, at: 0))
-        guard length > Self.tagLength, length <= Self.maxFrameLength else { throw Failure.frameTooLarge(length) }
-        let body = try await readExact(length)
+        switch mode {
+        case nil:
+            throw Failure.notEncrypted
+        case .encrypted(let keys):
+            let header = try await readExact(4)
+            let length = Int(header.readBE(UInt32.self, at: 0))
+            guard length > Self.tagLength, length <= Self.maxFrameLength else { throw Failure.frameTooLarge(length) }
+            let body = try await readExact(length)
 
-        let box: AES.GCM.SealedBox
-        do {
-            box = try AES.GCM.SealedBox(nonce: AES.GCM.Nonce(data: Self.nonce(recvCounter)),
-                                        ciphertext: body.dropLast(Self.tagLength),
-                                        tag: body.suffix(Self.tagLength))
-        } catch {
-            throw Failure.badRecord
+            let box: AES.GCM.SealedBox
+            do {
+                box = try AES.GCM.SealedBox(nonce: AES.GCM.Nonce(data: Self.nonce(recvCounter)),
+                                            ciphertext: body.dropLast(Self.tagLength),
+                                            tag: body.suffix(Self.tagLength))
+            } catch {
+                throw Failure.badRecord
+            }
+            let plaintext: Data
+            do {
+                plaintext = try AES.GCM.open(box, using: keys.receiving)
+            } catch {
+                throw Failure.badRecord
+            }
+            recvCounter &+= 1
+            guard let type = plaintext.first else { throw Failure.badRecord }
+            return (type, plaintext.dropFirst())
+        case .unencrypted:
+            let header = try await readExact(4)
+            let length = Int(header.readBE(UInt32.self, at: 0))
+            guard length >= 1, length <= Self.maxFrameLength else { throw Failure.frameTooLarge(length) }
+            let body = try await readExact(length)
+            guard let type = body.first else { throw Failure.badRecord }
+            return (type, body.dropFirst())
         }
-        let plaintext: Data
-        do {
-            plaintext = try AES.GCM.open(box, using: keys.receiving)
-        } catch {
-            throw Failure.badRecord
-        }
-        recvCounter &+= 1
-        guard let type = plaintext.first else { throw Failure.badRecord }
-        return (type, plaintext.dropFirst())
     }
 
     /// 4 zero bytes followed by the 8-byte counter.

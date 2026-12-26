@@ -52,6 +52,24 @@ public struct Offer: Codable, Sendable {
     public let items: [ManifestItem]
     public let info: TransferInfo
     public let manifestDigest: Data
+    public let unencrypted: Bool?
+
+    public var wantsUnencrypted: Bool { unencrypted == true }
+
+    public init(protocolVersion: Int, transferID: String, items: [ManifestItem], info: TransferInfo,
+                manifestDigest: Data, unencrypted: Bool? = nil) {
+        self.protocolVersion = protocolVersion
+        self.transferID = transferID
+        self.items = items
+        self.info = info
+        self.manifestDigest = manifestDigest
+        self.unencrypted = unencrypted
+    }
+
+    public func withUnencrypted(_ value: Bool) -> Offer {
+        Offer(protocolVersion: protocolVersion, transferID: transferID, items: items, info: info,
+              manifestDigest: manifestDigest, unencrypted: value ? true : nil)
+    }
 }
 
 public struct XattrRecord: Codable, Hashable, Sendable {
@@ -97,6 +115,20 @@ public struct Acceptance: Codable, Sendable {
     public let offsets: [ResumeOffset]
     /// Items already completed by an earlier attempt.
     public let completed: [Int]
+    /// Both sides agreed to skip AES-GCM for bulk streaming over a wired link.
+    public let unencrypted: Bool?
+
+    public var isUnencrypted: Bool { unencrypted == true }
+
+    public init(offsets: [ResumeOffset], completed: [Int], unencrypted: Bool? = nil) {
+        self.offsets = offsets
+        self.completed = completed
+        self.unencrypted = unencrypted
+    }
+
+    public func withUnencrypted(_ value: Bool) -> Acceptance {
+        Acceptance(offsets: offsets, completed: completed, unencrypted: value ? true : nil)
+    }
 }
 
 public enum DeclineReason: String, Codable, Sendable {

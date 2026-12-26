@@ -32,7 +32,7 @@ public struct UserAlert: Identifiable, Sendable {
         case preparing
         case connecting
         case waitingForAcceptance(code: String?, peerName: String)
-        case sending(link: LinkKind)
+        case sending(link: LinkKind, unencrypted: Bool)
         case sent
         case failed(TransferProblem)
         case cancelled
@@ -92,8 +92,8 @@ public struct UserAlert: Identifiable, Sendable {
         switch phase {
         case .connecting: stage = .connecting
         case .waitingForAcceptance(let code, let peerName): stage = .waitingForAcceptance(code: code, peerName: peerName)
-        case .streaming(let link):
-            stage = .sending(link: link)
+        case .streaming(let link, let unencrypted):
+            stage = .sending(link: link, unencrypted: unencrypted)
             estimator.reset()
         }
     }
@@ -150,6 +150,8 @@ public struct UserAlert: Identifiable, Sendable {
     public let destination: URL
     /// This offer continued an earlier, interrupted one.
     public let isResume: Bool
+    /// True when both Macs agreed to stream without AES-GCM over a wired link.
+    public let isUnencrypted: Bool
     public internal(set) var stage = Stage.receiving
     public internal(set) var progress = ProgressTracker.Snapshot(bytesDone: 0, bytesTotal: 0, itemsDone: 0, itemsTotal: 0, currentPath: [])
     public internal(set) var bytesPerSecond: Double?
@@ -160,12 +162,13 @@ public struct UserAlert: Identifiable, Sendable {
     var cancelRequested = false
     private var estimator = SpeedEstimator()
 
-    init(id: String, peer: PeerIdentity, info: TransferInfo, destination: URL, isResume: Bool) {
+    init(id: String, peer: PeerIdentity, info: TransferInfo, destination: URL, isResume: Bool, isUnencrypted: Bool = false) {
         self.id = id
         self.peer = peer
         self.info = info
         self.destination = destination
         self.isResume = isResume
+        self.isUnencrypted = isUnencrypted
     }
 
     public var isFinished: Bool { stage.isFinished }
@@ -209,6 +212,8 @@ public struct UserAlert: Identifiable, Sendable {
     public let pairingCode: String?
     /// What's being offered, by name.
     public let names: [String]
+    /// True when the sender asked to skip AES-GCM over a wired link.
+    public let requestsUnencrypted: Bool
     public var destination: URL {
         didSet { status = DestinationCheck.evaluate(destination, requiredBytes: info.bytes) }
     }
@@ -218,13 +223,15 @@ public struct UserAlert: Identifiable, Sendable {
     var isPending: Bool { continuation != nil }
     public var canAccept: Bool { status.isReady }
 
-    init(id: String, peer: PeerIdentity, info: TransferInfo, pairingCode: String?, names: [String], destination: URL) {
+    init(id: String, peer: PeerIdentity, info: TransferInfo, pairingCode: String?, names: [String],
+         destination: URL, requestsUnencrypted: Bool = false) {
         self.id = id
         self.peer = peer
         self.info = info
         self.pairingCode = pairingCode
         self.names = names
         self.destination = destination
+        self.requestsUnencrypted = requestsUnencrypted
         status = DestinationCheck.evaluate(destination, requiredBytes: info.bytes)
     }
 }
@@ -427,11 +434,12 @@ public struct UserAlert: Identifiable, Sendable {
         if coordinator.trustStore.isTrusted(offer.peer.fingerprint),
            settings.acceptsFromTrustedAutomatically, settings.destinationIsAvailable {
             accepted.insert(offer.transferID)
-            return .accept(destination: settings.destination)
+            return .accept(destination: settings.destination, allowUnencrypted: settings.unencryptedOnWired)
         }
 
         let request = IncomingRequest(id: offer.transferID, peer: offer.peer, info: offer.info, pairingCode: offer.pairingCode,
-                                      names: offer.topLevelNames, destination: settings.destination)
+                                      names: offer.topLevelNames, destination: settings.destination,
+                                      requestsUnencrypted: offer.requestsUnencrypted)
         incomingRequest = request
         onAttentionNeeded?()
         onEvent?(.incomingRequest(peerName: offer.peer.name, itemsDescription: Format.items(offer.info)))
@@ -458,7 +466,7 @@ public struct UserAlert: Identifiable, Sendable {
     public func acceptIncoming() {
         guard let request = incomingRequest, request.canAccept else { return }
         accepted.insert(request.id)
-        settle(id: request.id, with: .accept(destination: request.destination))
+        settle(id: request.id, with: .accept(destination: request.destination, allowUnencrypted: settings.unencryptedOnWired))
     }
 
     /// For a request sheet the system took down without an answer.
@@ -479,7 +487,8 @@ public struct UserAlert: Identifiable, Sendable {
 
     private func receiveStarted(_ start: ReceiveStart) {
         let transfer = IncomingTransfer(id: start.transferID, peer: start.peer, info: start.info,
-                                        destination: start.destination, isResume: start.isResume)
+                                        destination: start.destination, isResume: start.isResume,
+                                        isUnencrypted: start.isUnencrypted)
         start.reporter.observe { [weak transfer] snapshot in Task { @MainActor in transfer?.apply(snapshot) } }
         // configure() emitted before anyone was listening, so the first count has to be read by hand.
         transfer.apply(start.reporter.latest)
@@ -608,10 +617,11 @@ public struct UserAlert: Identifiable, Sendable {
         outgoing = transfer
         let reporter = ProgressTracker()
         reporter.observe { [weak transfer] snapshot in Task { @MainActor in transfer?.apply(snapshot) } }
+        let unencrypted = settings.unencryptedOnWired
         Task {
             transfer.attach(manifest)
             do {
-                _ = try await coordinator.send(manifest, to: peer, reporter: reporter)
+                _ = try await coordinator.send(manifest, to: peer, reporter: reporter, unencrypted: unencrypted)
                 transfer.apply(reporter.latest)
                 transfer.succeed()
                 onEvent?(.sent(peerName: peer.name, itemsDescription: transfer.itemsDescription))
@@ -657,6 +667,10 @@ public struct UserAlert: Identifiable, Sendable {
 
     public func setPlaysSounds(_ enabled: Bool) {
         settings.playsSounds = enabled
+    }
+
+    public func setUnencryptedOnWired(_ enabled: Bool) {
+        settings.unencryptedOnWired = enabled
     }
 
     public func forget(_ peer: TrustedPeer) {
@@ -710,7 +724,7 @@ extension AppModel {
         transfer.progress.currentPath = ["Photos", "2024", "IMG_0412.jpg"]
         transfer.bytesPerSecond = 812_000_000
         transfer.secondsRemaining = Double(max(0, info.bytes - bytesDone)) / 812_000_000
-        if case .sending = stage { transfer.stage = .sending(link: peer.link) } else { transfer.stage = stage }
+        if case .sending(_, let unencrypted) = stage { transfer.stage = .sending(link: peer.link, unencrypted: unencrypted) } else { transfer.stage = stage }
         return transfer
     }
 
