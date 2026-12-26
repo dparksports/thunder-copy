@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',Helvetica,Arial,sans-serif">
+  <rect width="1200" height="320" rx="20" fill="#F5F5F7"/>
+
+  <text x="56" y="58" font-size="26" font-weight="700" fill="#1D1D1F" letter-spacing="-0.5">How ThunderCopy Saturates the Link</text>
+  <text x="56" y="84" font-size="14" fill="#6E6E73">Automatic link ranking, zero-trust key pinning, and verified chunked streaming</text>
+
+  <!-- Step 1 -->
+  <rect x="56" y="114" width="250" height="164" rx="14" fill="#FFFFFF" stroke="#E5E5EA"/>
+  <rect x="76" y="134" width="28" height="28" rx="14" fill="#0071E3"/>
+  <text x="90" y="153" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">1</text>
+  <text x="114" y="153" font-size="16" font-weight="700" fill="#1D1D1F">Link Selection</text>
+  <text x="76" y="186" font-size="13" fill="#424245">Prefers 40 Gb/s Thunderbolt</text>
+  <text x="76" y="206" font-size="13" fill="#424245">Bridge over Ethernet &amp; Wi-Fi</text>
+  <text x="76" y="236" font-size="12" fill="#6E6E73">IOKit + ifconfig + DynStore</text>
+
+  <path d="M 314 196 L 336 196 M 330 190 L 336 196 L 330 202" stroke="#0071E3" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Step 2 -->
+  <rect x="344" y="114" width="250" height="164" rx="14" fill="#FFFFFF" stroke="#E5E5EA"/>
+  <rect x="364" y="134" width="28" height="28" rx="14" fill="#0071E3"/>
+  <text x="378" y="153" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">2</text>
+  <text x="402" y="153" font-size="16" font-weight="700" fill="#1D1D1F">Mutual Auth</text>
+  <text x="364" y="186" font-size="13" fill="#424245">Ed25519 identity + 6-digit</text>
+  <text x="364" y="206" font-size="13" fill="#424245">committed pairing code</text>
+  <text x="364" y="236" font-size="12" fill="#6E6E73">Pinned peer keys after trust</text>
+
+  <path d="M 602 196 L 624 196 M 618 190 L 624 196 L 618 202" stroke="#0071E3" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Step 3 -->
+  <rect x="632" y="114" width="250" height="164" rx="14" fill="#FFFFFF" stroke="#E5E5EA"/>
+  <rect x="652" y="134" width="28" height="28" rx="14" fill="#0071E3"/>
+  <text x="666" y="153" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">3</text>
+  <text x="690" y="153" font-size="16" font-weight="700" fill="#1D1D1F">Encrypted Stream</text>
+  <text x="652" y="186" font-size="13" fill="#424245">X25519 → HKDF-SHA256</text>
+  <text x="652" y="206" font-size="13" fill="#424245">→ AES-GCM record stream</text>
+  <text x="652" y="236" font-size="12" fill="#6E6E73">Strict per-direction counters</text>
+
+  <path d="M 890 196 L 912 196 M 906 190 L 912 196 L 906 202" stroke="#0071E3" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Step 4 -->
+  <rect x="920" y="114" width="224" height="164" rx="14" fill="#FFFFFF" stroke="#E5E5EA"/>
+  <rect x="940" y="134" width="28" height="28" rx="14" fill="#1E8E3E"/>
+  <text x="954" y="153" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">4</text>
+  <text x="978" y="153" font-size="16" font-weight="700" fill="#1D1D1F">Verified &amp; Atomic</text>
+  <text x="940" y="186" font-size="13" fill="#424245">SHA-256 verified before</text>
+  <text x="940" y="206" font-size="13" fill="#424245">atomic rename into place</text>
+  <text x="940" y="236" font-size="12" fill="#6E6E73">Resumable · Keep Both</text>
+</svg>

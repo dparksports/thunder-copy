@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="540" viewBox="0 0 1200 540" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',Helvetica,Arial,sans-serif">
+  <rect width="1200" height="540" rx="20" fill="#F5F5F7"/>
+
+  <!-- Header -->
+  <text x="56" y="64" font-size="30" font-weight="700" fill="#1D1D1F" letter-spacing="-0.5">Real-World Transfer Time: Cable vs. Wireless</text>
+  <text x="56" y="96" font-size="15" fill="#6E6E73">Sustained throughput estimates: Thunderbolt 4 / USB4 (~3.0 GB/s) · 10GbE (~1.1 GB/s) · Wi-Fi 6E (~150 MB/s) · 1GbE (~115 MB/s)</text>
+
+  <!-- Card 1: 50 GB 4K Movie -->
+  <g>
+    <rect x="56" y="128" width="528" height="344" rx="16" fill="#FFFFFF" stroke="#E5E5EA"/>
+    <text x="84" y="168" font-size="20" font-weight="700" fill="#1D1D1F">Full 4K UHD Movie</text>
+    <rect x="444" y="146" width="112" height="28" rx="14" fill="#EBF4FF"/>
+    <text x="500" y="165" text-anchor="middle" font-size="13" font-weight="700" fill="#0071E3">50 GB</text>
+    <text x="84" y="192" font-size="13" fill="#6E6E73">Single Blu-ray remux or ProRes dailies reel</text>
+
+    <!-- Row 1: Thunderbolt -->
+    <text x="84" y="238" font-size="14" font-weight="600" fill="#1D1D1F">Thunderbolt 4 / USB4</text>
+    <text x="556" y="238" text-anchor="end" font-size="15" font-weight="700" fill="#0071E3">~17 sec</text>
+    <rect x="84" y="248" width="472" height="14" rx="7" fill="#F2F2F7"/>
+    <rect x="84" y="248" width="22" height="14" rx="7" fill="#0071E3"/>
+
+    <!-- Row 2: 10GbE -->
+    <text x="84" y="298" font-size="14" font-weight="600" fill="#424245">10Gb Ethernet</text>
+    <text x="556" y="298" text-anchor="end" font-size="14" font-weight="600" fill="#424245">~45 sec</text>
+    <rect x="84" y="308" width="472" height="14" rx="7" fill="#F2F2F7"/>
+    <rect x="84" y="308" width="54" height="14" rx="7" fill="#424245"/>
+
+    <!-- Row 3: Wi-Fi 6E -->
+    <text x="84" y="358" font-size="14" font-weight="600" fill="#6E6E73">Wi-Fi 6E (~150 MB/s)</text>
+    <text x="556" y="358" text-anchor="end" font-size="14" font-weight="600" fill="#6E6E73">~5.5 min</text>
+    <rect x="84" y="368" width="472" height="14" rx="7" fill="#F2F2F7"/>
+    <rect x="84" y="368" width="360" height="14" rx="7" fill="#8E8E93"/>
+
+    <!-- Row 4: 1GbE -->
+    <text x="84" y="418" font-size="14" font-weight="600" fill="#6E6E73">Gigabit Ethernet</text>
+    <text x="556" y="418" text-anchor="end" font-size="14" font-weight="600" fill="#6E6E73">~7.2 min</text>
+    <rect x="84" y="428" width="472" height="14" rx="7" fill="#F2F2F7"/>
+    <rect x="84" y="428" width="472" height="14" rx="7" fill="#AEAEB2"/>
+  </g>
+
+  <!-- Card 2: 140 GB LLM Weights -->
+  <g>
+    <rect x="616" y="128" width="528" height="344" rx="16" fill="#FFFFFF" stroke="#E5E5EA"/>
+    <text x="644" y="168" font-size="20" font-weight="700" fill="#1D1D1F">Llama 3.3 70B / Qwen 72B</text>
+    <rect x="984" y="146" width="132" height="28" rx="14" fill="#EBF4FF"/>
+    <text x="1050" y="165" text-anchor="middle" font-size="13" font-weight="700" fill="#0071E3">140 GB (FP16)</text>
+    <text x="644" y="192" font-size="13" fill="#6E6E73">Sharded safetensors checkpoint directory</text>
+
+    <!-- Row 1: Thunderbolt -->
+    <text x="644" y="238" font-size="14" font-weight="600" fill="#1D1D1F">Thunderbolt 4 / USB4</text>
+    <text x="1116" y="238" text-anchor="end" font-size="15" font-weight="700" fill="#0071E3">~47 sec</text>
+    <rect x="644" y="248" width="472" height="14" rx="7" fill="#F2F2F7"/>
+    <rect x="644" y="248" width="22" height="14" rx="7" fill="#0071E3"/>
+
+    <!-- Row 2: 10GbE -->
+    <text x="644" y="298" font-size="14" font-weight="600" fill="#424245">10Gb Ethernet</text>
+    <text x="1116" y="298" text-anchor="end" font-size="14" font-weight="600" fill="#424245">~2.1 min</text>
+    <rect x="644" y="308" width="472" height="14" rx="7" fill="#F2F2F7"/>
+    <rect x="644" y="308" width="54" height="14" rx="7" fill="#424245"/>
+
+    <!-- Row 3: Wi-Fi 6E -->
+    <text x="644" y="358" font-size="14" font-weight="600" fill="#6E6E73">Wi-Fi 6E (~150 MB/s)</text>
+    <text x="1116" y="358" text-anchor="end" font-size="14" font-weight="600" fill="#6E6E73">~15.5 min</text>
+    <rect x="644" y="368" width="472" height="14" rx="7" fill="#F2F2F7"/>
+    <rect x="644" y="368" width="360" height="14" rx="7" fill="#8E8E93"/>
+
+    <!-- Row 4: 1GbE -->
+    <text x="644" y="418" font-size="14" font-weight="600" fill="#6E6E73">Gigabit Ethernet</text>
+    <text x="1116" y="418" text-anchor="end" font-size="14" font-weight="600" fill="#6E6E73">~20.3 min</text>
+    <rect x="644" y="428" width="472" height="14" rx="7" fill="#F2F2F7"/>
+    <rect x="644" y="428" width="472" height="14" rx="7" fill="#AEAEB2"/>
+  </g>
+
+  <!-- Footer -->
+  <text x="56" y="508" font-size="12" fill="#8E8E93">Estimated from practical sustained link throughput; actual speeds depend on NVMe SSD throughput, cable spec, and encryption overhead.</text>
+</svg>
